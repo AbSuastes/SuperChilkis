@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Super Chikis — POS (MXN)</title>
+
+  <!-- GitHub Pages (misma carpeta) -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">🛒</div>
+      <div class="brand-text">
+        <div class="brand-title">Super Chikis</div>
+        <div class="brand-subtitle">Cobro rápido · Lector simulado · MXN</div>
+      </div>
+    </div>
+
+    <div class="cashier" id="cashierArea" style="visibility:hidden;">
+      <div class="cashier-chip" title="Personal">
+        <span id="cashierIcon" class="cashier-icon" aria-hidden="true">👩‍💼</span>
+        <div class="cashier-meta">
+          <div id="cashierLabel" class="cashier-label">Cajera</div>
+          <div id="cashierNameUI" class="cashier-name">Sofi</div>
+        </div>
+      </div>
+
+      <button id="btnScanner" class="btn btn-primary">📷 Lector</button>
+      <button id="btnClear" class="btn btn-ghost">🧹 Vaciar</button>
+    </div>
+  </div>
+</header>
+
+<main class="container layout" id="appMain" style="visibility:hidden;">
+  <!-- Catálogo -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Catálogo</h2>
+        <div class="card-hint">Precios por pieza · toca para agregar</div>
+      </div>
+
+      <div class="searchbox">
+        <input id="search" class="input" placeholder="Buscar (ej. Leche o 750110)..." />
+      </div>
+    </div>
+
+    <div id="catalog" class="grid"></div>
+  </section>
+
+  <!-- Carrito / Cobro -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Carrito</h2>
+        <div id="cartCount" class="card-hint">0 productos</div>
+      </div>
+
+      <div class="pill">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span id="statusText">Listo para escanear</span>
+      </div>
+    </div>
+
+    <div id="cartEmpty" class="empty">
+      <div class="empty-emoji" aria-hidden="true">🧾</div>
+      <div class="empty-title">Sin productos</div>
+      <div class="empty-sub">Agrega desde el catálogo o usa el lector 📷</div>
+    </div>
+
+    <div id="cartList" class="cart-list"></div>
+
+    <div class="totals">
+      <div class="totals-row">
+        <div class="totals-label">Subtotal</div>
+        <div id="subtotalValue" class="totals-value">$0.00</div>
+      </div>
+
+      <div class="totals-row totals-total">
+        <div class="totals-label">TOTAL</div>
+        <div id="totalValue" class="totals-value">$0.00</div>
+      </div>
+    </div>
+
+    <div class="pay">
+      <div class="pay-head">
+        <h3 class="pay-title">Pagar</h3>
+        <div class="pay-hint">Efectivo o tarjeta</div>
+      </div>
+
+      <div class="pay-row">
+        <div class="field">
+          <label class="label" for="cashInput">Monto pagado (efectivo)</label>
+          <input id="cashInput" class="input money" placeholder="0.00" inputmode="decimal" />
+        </div>
+
+        <button id="btnPayCash" class="btn btn-primary btn-pay" disabled>
+          💵 Cobrar efectivo
+        </button>
+
+        <button id="btnPayCard" class="btn btn-card" disabled>
+          💳 Pagar con tarjeta
+        </button>
+
+        <button id="btnPayClear" class="btn btn-ghost">
+          Limpiar
+        </button>
+      </div>
+
+      <div class="chips">
+        <button class="chip" data-cash="20">$20</button>
+        <button class="chip" data-cash="50">$50</button>
+        <button class="chip" data-cash="100">$100</button>
+        <button class="chip" data-cash="200">$200</button>
+        <button class="chip" data-cash="500">$500</button>
+        <button id="chipExact" class="chip chip-strong">Exacto</button>
+      </div>
+
+      <div class="change">
+        <div class="change-left">
+          <div class="change-label">Cambio</div>
+          <div class="change-sub">o faltante</div>
+        </div>
+        <div id="changeValue" class="change-value">—</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal inicial: rol + nombre -->
+<div id="startOverlay" class="overlay open" aria-hidden="false">
+  <div class="start-modal" role="dialog" aria-modal="true">
+    <div class="start-title">Bienvenid@ a Super Chikis</div>
+    <div class="start-sub">Elige tu rol y tu nombre para empezar</div>
+
+    <div class="start-roles">
+      <button id="roleCajero" class="role-btn" type="button">🧑‍💼 Soy cajero</button>
+      <button id="roleCajera" class="role-btn role-btn-primary" type="button">👩‍💼 Soy cajera</button>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label class="label" for="startName">Tu nombre</label>
+      <input id="startName" class="input" placeholder="Ej. Sofi" maxlength="18" />
+      <div class="help">Se mostrará arriba en la caja.</div>
+    </div>
+
+    <button id="btnStart" class="btn btn-primary start-go" type="button">Entrar al POS</button>
+  </div>
+</div>
+
+<!-- Modal lector -->
+<div id="scannerOverlay" class="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div class="modal-title">📷 Lector simulado</div>
+      <button id="btnCloseScanner" class="btn btn-ghost">Cerrar</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="cam" class="cam">
+        <div class="cam-frame">
+          <div class="corner c1"></div><div class="corner c2"></div>
+          <div class="corner c3"></div><div class="corner c4"></div>
+
+          <div id="scanline" class="scanline"></div>
+
+          <div class="cam-center">
+            <div class="code-pill">
+              <div class="code-small">Apunta al código</div>
+              <div id="camCode" class="code-mono">750110</div>
+            </div>
+          </div>
+        </div>
+        <div class="cam-tip">Tip: prueba con 750110… 750131</div>
+      </div>
+
+      <div class="modal-panel">
+        <div class="field">
+          <label class="label" for="scanInput">Código a escanear</label>
+          <input id="scanInput" class="input mono" value="750110" />
+          <div class="help">Si no existe, sonará “error”.</div>
+        </div>
+
+        <button id="btnScan" class="btn btn-primary btn-scan">Escanear</button>
+
+        <div class="shortcuts-wrap">
+          <div class="shortcuts-title">Atajos</div>
+          <div id="shortcuts" class="shortcuts"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay pago con tarjeta -->
+<div id="cardOverlay" class="overlay" aria-hidden="true">
+  <div class="pay-modal" role="dialog" aria-modal="true">
+    <div class="pay-modal-top">
+      <div class="pay-modal-title">Pago con tarjeta</div>
+      <div id="cardSubtitle" class="pay-modal-subtitle">Procesando…</div>
+    </div>
+
+    <div class="pay-visual">
+      <div id="spinner" class="spinner" aria-hidden="true"></div>
+
+      <div class="progress">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <div id="approved" class="approved" aria-hidden="true">
+        <div class="check">
+          <svg viewBox="0 0 52 52" width="56" height="56">
+            <path class="check-circle" d="M26 2C12.8 2 2 12.8 2 26s10.8 24 24 24 24-10.8 24-24S39.2 2 26 2z"/>
+            <path class="check-mark" d="M14 27l7 7 17-17"/>
+          </svg>
+        </div>
+        <div class="approved-text">Pago aprobado</div>
+      </div>
+
+      <div class="pay-note">No cierres la ventana…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay “cambio a dar” (efectivo) -->
+<div id="cashOverlay" class="overlay" aria-hidden="true">
+  <div class="cash-modal" role="dialog" aria-modal="true">
+    <div class="cash-title">Cobro en efectivo</div>
+    <div id="cashSubtitle" class="cash-subtitle">Resumen</div>
+
+    <div class="cash-summary">
+      <div class="sum-row"><span>Total</span><b id="sumTotal">$0.00</b></div>
+      <div class="sum-row"><span>Pagó</span><b id="sumPaid">$0.00</b></div>
+      <div class="sum-row sum-strong"><span>Cambio</span><b id="sumChange">$0.00</b></div>
+    </div>
+
+    <div class="cash-actions">
+      <button id="btnCashBack" class="btn btn-ghost" type="button">Regresar</button>
+      <button id="btnCashFinish" class="btn btn-primary" type="button">Finalizar venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- GitHub Pages (misma carpeta) -->
+<script src="./app.js"></script>
+</body>
+</html>
